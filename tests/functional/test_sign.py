@@ -20,6 +20,7 @@ from utils import (
     get_EDDSA_pub_key,
     get_key_attributes,
     get_RSA_pub_key,
+    import_RSA_key,
     verify_ecdsa_p256,
 )
 
@@ -56,8 +57,8 @@ def test_auth(backend: BackendInterface) -> None:
     # Use the app interface instead of raw interface
     client = CommandSender(backend)
 
-    # Generate the AUT Key Pair
-    generate_key(client, DataObject.DO_AUT_KEY)
+    # Import an RSA AUT Key Pair
+    import_RSA_key(client, DataObject.DO_AUT_KEY)
 
     # Verify PW2 (User)
     check_pincode(client, PassWord.PW2)

@@ -8,7 +8,7 @@ from ragger.backend import BackendInterface
 from ragger.error import ExceptionRAPDU
 from ragger.navigator import Navigator, NavIns, NavInsID
 from ragger.navigator.navigator import InstructionType
-from utils import KEY_TEMPLATES, ROOT_SCREENSHOT_PATH, check_pincode, generate_key, get_key_attributes
+from utils import KEY_TEMPLATES, ROOT_SCREENSHOT_PATH, check_pincode, get_key_attributes, import_RSA_key
 
 
 # In this test we check the behavior of the Slot menu
@@ -255,10 +255,10 @@ def test_menu_template_decryption_label(device: Device, backend: BackendInterfac
 def _change_template_with_key(
     device: Device, backend: BackendInterface, navigator: Navigator, test_name: str, confirm: bool
 ) -> None:
-    """Generate the AUT key, then select another AUT template on the device and answer the confirmation"""
+    """Import an AUT key, then select another AUT template on the device and answer the confirmation"""
 
     client = CommandSender(backend)
-    generate_key(client, DataObject.DO_AUT_KEY)
+    import_RSA_key(client, DataObject.DO_AUT_KEY)
 
     to_new_type: Sequence[InstructionType]
     if device.is_nano:
