@@ -5,9 +5,11 @@ This module provides Ragger tests utility functions
 """
 
 import re
+import struct
+from functools import cache
 from pathlib import Path
 
-from application_client.app_def import DataObject, Errors, KeyGenMode, PassWord, PubkeyAlgo
+from application_client.app_def import ClaType, DataObject, Errors, InsType, KeyGenMode, PassWord, PubkeyAlgo
 from application_client.command_sender import CommandSender
 from Crypto.Protocol import DH as ecdh
 from Crypto.PublicKey import ECC, RSA
@@ -30,6 +32,17 @@ KEY_TEMPLATES = {
 
 # digestInfo header: https://www.rfc-editor.org/rfc/rfc8017#section-9.2
 SHA256_DIGEST_INFO = b"\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20"
+
+# Private key import (Extended Header list)
+TAG_EXTENDED_HEADER = 0x4D
+TAG_TEMPLATE = 0x7F48
+TAG_KEY_DATA = 0x5F48
+TAG_RSA_E = 0x91
+TAG_RSA_P = 0x92
+TAG_RSA_Q = 0x93
+RSA_2048_FACTOR_LEN = 2048 // 8 // 2
+RSA_E = (65537).to_bytes(3, "big")
+APDU_CHUNK_LEN = 0xFE
 
 
 def util_navigate(
@@ -87,6 +100,72 @@ def generate_key(client: CommandSender, key_tag: DataObject, mode: KeyGenMode = 
     # Generate the SIG Key Pair
     rapdu = client.generate_key(key_tag, mode)
     assert rapdu.status == Errors.SW_OK
+
+
+def _tag(tag: int) -> bytes:
+    return struct.pack(">H", tag) if tag > 0xFF else struct.pack(">B", tag)
+
+
+def _len(length: int) -> bytes:
+    if length < 0x80:
+        return struct.pack(">B", length)
+    if length <= 0xFF:
+        return struct.pack(">BB", 0x81, length)
+    return struct.pack(">BH", 0x82, length)
+
+
+def tl(tag: int, length: int) -> bytes:
+    """Encode the tag and length of a TLV"""
+    return _tag(tag) + _len(length)
+
+
+def extended_header(template: bytes, key_data_len: int, key_data: bytes, key_tag: DataObject = DataObject.DO_SIG_KEY) -> bytes:
+    """Build the Extended Header list importing key_data into the key_tag slot"""
+    content = tl(key_tag, 0)
+    content += tl(TAG_TEMPLATE, len(template)) + template
+    content += tl(TAG_KEY_DATA, key_data_len) + key_data
+    return tl(TAG_EXTENDED_HEADER, len(content)) + content
+
+
+def rsa_template(len_p: int, len_q: int) -> bytes:
+    """Build the private key template of an RSA key given by e, p and q"""
+    return tl(TAG_RSA_E, len(RSA_E)) + tl(TAG_RSA_P, len_p) + tl(TAG_RSA_Q, len_q)
+
+
+def put_data_chained(client: CommandSender, tag: DataObject, data: bytes) -> None:
+    """Send a PUT DATA split over chained APDUs"""
+    chunks = [data[i : i + APDU_CHUNK_LEN] for i in range(0, len(data), APDU_CHUNK_LEN)]
+    for idx, chunk in enumerate(chunks):
+        cla = ClaType.CLA_APP if idx == len(chunks) - 1 else ClaType.CLA_APP_CHAIN
+        header = struct.pack(">BBBBB", cla, InsType.INS_PUT_DATA, tag >> 8, tag & 0xFF, len(chunk))
+        rapdu = client.backend.exchange_raw(header + chunk)
+        assert rapdu.status == Errors.SW_OK
+
+
+@cache
+def _host_RSA_key(key_tag: DataObject) -> RSA.RsaKey:
+    return RSA.generate(2048, e=int.from_bytes(RSA_E, "big"))
+
+
+def import_RSA_key(client: CommandSender, key_tag: DataObject) -> RSA.RsaKey:
+    """Import an RSA 2048 key generated on the host, much faster than its generation on the device
+
+    Args:
+        client (CommandSender): Application object
+        key_tag (DataObject):   Tag identifying the key, with an RSA 2048 template
+
+    Returns:
+        The imported key, a distinct one for each key_tag
+    """
+
+    check_pincode(client, PassWord.PW3)
+    key = _host_RSA_key(key_tag)
+    p = key.p.to_bytes(RSA_2048_FACTOR_LEN, "big")
+    q = key.q.to_bytes(RSA_2048_FACTOR_LEN, "big")
+    key_data = RSA_E + p + q
+    data = extended_header(rsa_template(len(p), len(q)), len(key_data), key_data, key_tag)
+    put_data_chained(client, DataObject.DO_EXTENDED_HEADER_LIST, data)
+    return key
 
 
 def get_key_attributes(client: CommandSender, key_attr: int) -> tuple[PubkeyAlgo, int]:
