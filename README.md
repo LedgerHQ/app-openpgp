@@ -378,4 +378,8 @@ It outputs 3 artifacts:
 > - take a backup with the provided script **before every App or OS update**,
 > - never store on the device a key you cannot afford to lose or regenerate.
 >
+> An older App that cannot export its keys can still be backed up with `backup.py --no-keys`:
+> the keys are then regenerated from the device seed with `--seed-key`, which requires the same
+> recovery phrase.
+>
 > This limitation is structural and is not specific to a given release.

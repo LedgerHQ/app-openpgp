@@ -71,6 +71,12 @@ def get_argparser() -> Namespace:
     )
 
     parser.add_argument(
+        "--no-keys",
+        action="store_true",
+        help="Backup without the key blobs (keys are then restored with --seed-key)",
+    )
+
+    parser.add_argument(
         "--file-passphrase",
         metavar="PASS",
         nargs="?",
@@ -143,8 +149,10 @@ def entrypoint() -> None:
                 gpgcard.restore_seed_keys()
 
         else:
-            gpgcard.backup(args.file, args.file_passphrase)
+            gpgcard.backup(args.file, args.file_passphrase, keys=not args.no_keys)
             print(f"Configuration saved in file '{args.file}'.")
+            if args.no_keys:
+                print("The file holds no key: restore it with --seed-key.")
             if args.file_passphrase is None:
                 print(
                     "Warning: the file is not encrypted, its private data objects and card details are readable."

@@ -407,11 +407,12 @@ class GPGCard:
         return self._exchange(apdu)
 
     ############### API interfaces ###############
-    def get_all(self, secrets: bool = False) -> None:
+    def get_all(self, secrets: bool = False, keys: bool = True) -> None:
         """Retrieve the Data Object values from the Card
 
         Args:
             secrets (bool): Also read the private DOs and the key backup blobs, for a backup
+            keys (bool): With secrets, read the key backup blobs; False leaves them empty
         """
 
         self.data.reset()
@@ -506,16 +507,20 @@ class GPGCard:
             self.data.private_03 = self._read_data(DataObject.DO_PRIVATE_03)
             self.data.private_04 = self._read_data(DataObject.DO_PRIVATE_04)
 
+        if not keys:
+            return
+
         self.data.sig.key = self._read_data(DataObject.DO_SIG_KEY, missing=(ErrorCodes.ERR_COND_OF_USE_NOT_SATISFIED,))
         self.data.dec.key = self._read_data(DataObject.DO_DEC_KEY, missing=(ErrorCodes.ERR_COND_OF_USE_NOT_SATISFIED,))
         self.data.aut.key = self._read_data(DataObject.DO_AUT_KEY, missing=(ErrorCodes.ERR_COND_OF_USE_NOT_SATISFIED,))
 
-    def backup(self, file_name: str, passphrase: str | None = None) -> None:
+    def backup(self, file_name: str, passphrase: str | None = None, keys: bool = True) -> None:
         """Backup data to backup file.
 
         Args:
             file_name (str): Backup filename
             passphrase (str | None): If provided, the file is encrypted with AES-256-GCM.
+            keys (bool): False leaves the key blobs out; the keys are then restored from the device seed.
         """
 
         def _b64(b: bytes) -> str:
@@ -534,7 +539,7 @@ class GPGCard:
                 "cert_b64": _b64(slot.cert),
             }
 
-        self.get_all(secrets=True)
+        self.get_all(secrets=True, keys=keys)
         payload = {
             "version": 1,
             "AID": self.data.AID,
@@ -617,6 +622,15 @@ class GPGCard:
                     ErrorCodes.ERR_INTERNAL,
                     f"Backup holds invalid {slot_name} key attributes; nothing restored",
                 )
+
+        if not seed_key:
+            for slot_name in ("sig", "dec", "aut"):
+                slot = getattr(self.data, slot_name)
+                if not slot.key and len(slot.fingerprint) == 20 and any(slot.fingerprint):
+                    raise GPGCardExcpetion(
+                        ErrorCodes.ERR_INTERNAL,
+                        f"Backup holds no {slot_name} key blob; restore with --seed-key. Nothing restored",
+                    )
 
         def _put(tag: DataObject, value: bytes) -> None:
             sw = self._put_data(tag, value)

@@ -27,6 +27,19 @@ already uses. No firmware change is required.
   interface"). Release it first with `gpgconf --kill scdaemon` (or `pkill
   scdaemon`).
 
+## Older App versions
+
+On an older App (for example 2.3.0) the Backup fails while reading the key blobs
+(`unable to read data object 00b6`). Use the Python script instead, which can save the
+configuration without them:
+
+```sh
+./backup.py --no-keys --adm-pin --user-pin --file-passphrase
+```
+
+The file can then be restored here, or with `./backup.py --restore --seed-key`, on a device
+with the same recovery phrase, regenerating the keys from the seed.
+
 ## After a restore or factory reset
 
 The web UI talks to the device over **HID**, gpg over **CCID**. The app only
