@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.2.0] - Unreleased
 
+### Add
+
+- Backup script: `--no-keys` saves the configuration without the key blobs, to restore the keys from the device seed.
+
 ### Change
 
 - Changing the PIN mode no longer requires a verified PIN.

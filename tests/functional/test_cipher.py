@@ -30,6 +30,7 @@ from utils import (
     get_ECDH_pub_key,
     get_EDDSA_pub_key,
     get_RSA_pub_key,
+    import_RSA_key,
     util_navigate,
 )
 
@@ -85,8 +86,8 @@ def test_Asym(backend: BackendInterface) -> None:
     # Use the app interface instead of raw interface
     client = CommandSender(backend)
 
-    # Generate the DEC Key Pair
-    generate_key(client, DataObject.DO_DEC_KEY)
+    # Import an RSA DEC Key Pair
+    import_RSA_key(client, DataObject.DO_DEC_KEY)
 
     # Verify PW2 (User)
     check_pincode(client, PassWord.PW2)
@@ -111,8 +112,8 @@ def test_MSE(backend: BackendInterface) -> None:
     # Use the app interface instead of raw interface
     client = CommandSender(backend)
 
-    # Generate the AUT Key Pair
-    generate_key(client, DataObject.DO_AUT_KEY)
+    # Import an RSA AUT Key Pair
+    import_RSA_key(client, DataObject.DO_AUT_KEY)
 
     # Verify PW2 (User)
     check_pincode(client, PassWord.PW2)
@@ -144,7 +145,7 @@ def test_MSE_reset_on_select(backend: BackendInterface) -> None:
     for attr, key in ((DataObject.DO_DEC_ATTR, DataObject.DO_DEC_KEY), (DataObject.DO_AUT_ATTR, DataObject.DO_AUT_KEY)):
         rapdu = client.set_template(attr, KEY_TEMPLATES["rsa2048"])
         assert rapdu.status == Errors.SW_OK
-        generate_key(client, key)
+        import_RSA_key(client, key)
 
     check_pincode(client, PassWord.PW2)
     plain = get_random_bytes(32)
@@ -170,7 +171,7 @@ def test_uif_decrypt_with_aut_key(device: Device, backend: BackendInterface, nav
     check_pincode(client, PassWord.PW3)
     rapdu = client.set_template(DataObject.DO_AUT_ATTR, KEY_TEMPLATES["rsa2048"])
     assert rapdu.status == Errors.SW_OK
-    generate_key(client, DataObject.DO_AUT_KEY)
+    import_RSA_key(client, DataObject.DO_AUT_KEY)
     assert client.set_uif(DataObject.DO_UIF_AUT, True).status == Errors.SW_OK
     assert client.set_uif(DataObject.DO_UIF_DEC, False).status == Errors.SW_OK
 
@@ -206,7 +207,7 @@ def test_uif_authenticate_with_dec_key(device: Device, backend: BackendInterface
     check_pincode(client, PassWord.PW3)
     rapdu = client.set_template(DataObject.DO_DEC_ATTR, KEY_TEMPLATES["rsa2048"])
     assert rapdu.status == Errors.SW_OK
-    generate_key(client, DataObject.DO_DEC_KEY)
+    import_RSA_key(client, DataObject.DO_DEC_KEY)
     assert client.set_uif(DataObject.DO_UIF_DEC, True).status == Errors.SW_OK
     assert client.set_uif(DataObject.DO_UIF_AUT, False).status == Errors.SW_OK
 
@@ -292,7 +293,7 @@ def test_uif_long_response_aborted(device: Device, backend: BackendInterface, na
     check_pincode(client, PassWord.PW3)
     rapdu = client.set_template(DataObject.DO_SIG_ATTR, KEY_TEMPLATES["rsa2048"])
     assert rapdu.status == Errors.SW_OK
-    generate_key(client, DataObject.DO_SIG_KEY)
+    import_RSA_key(client, DataObject.DO_SIG_KEY)
     assert client.set_uif(DataObject.DO_UIF_SIG, True).status == Errors.SW_OK
     login = b"John.Doe"
     assert client.put_data(DataObject.DO_LOGIN, login).status == Errors.SW_OK
@@ -358,7 +359,7 @@ def test_uif_decrypt_invalid_padding(device: Device, backend: BackendInterface, 
     check_pincode(client, PassWord.PW3)
     rapdu = client.set_template(DataObject.DO_DEC_ATTR, KEY_TEMPLATES["rsa2048"])
     assert rapdu.status == Errors.SW_OK
-    generate_key(client, DataObject.DO_DEC_KEY)
+    import_RSA_key(client, DataObject.DO_DEC_KEY)
     rapdu = client.set_uif(DataObject.DO_UIF_DEC, True)
     assert rapdu.status == Errors.SW_OK
 
