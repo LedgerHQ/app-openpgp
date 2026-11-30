@@ -1673,7 +1673,7 @@ Backup tool
 The tool usage is the following:
 
  | ``$ ./backup.py --help``
- | ``usage: backup.py [-h] [--reader READER] [--slot {1,2,3}] [--pinpad] [--adm-pin [PIN]] [--user-pin [PIN]] [--restore] [--file FILE] [--seed-key] [--file-passphrase [PASS]]``
+ | ``usage: backup.py [-h] [--reader READER] [--slot {1,2,3}] [--pinpad] [--adm-pin [PIN]] [--user-pin [PIN]] [--restore] [--file FILE] [--seed-key] [--no-keys] [--file-passphrase [PASS]]``
  |
  | ``Backup/Restore OpenPGP App configuration``
  |
@@ -1687,6 +1687,7 @@ The tool usage is the following:
  |  ``--restore        Perform a Restore instead of Backup``
  |  ``--file FILE      Backup/Restore file (default is 'gpg_backup')``
  |  ``--seed-key       After Restore, regenerate all keys, based on seed mode``
+ |  ``--no-keys        Backup without the key blobs (keys are then restored with --seed-key)``
  |  ``--file-passphrase [PASS]``
  |                   ``Passphrase to encrypt (backup) or decrypt (restore) the backup file, or $OPENPGP_FILE_PASSPHRASE``
  |
@@ -1709,6 +1710,14 @@ To *restore* a backup, simply use the tool like this:
  | ``$ ./backup.py --restore --adm-pin --user-pin --file-passphrase --seed-key``
  | ``Connect to card 'Ledger'...``
  | ``Configuration restored from file 'gpg_backup'.``
+
+With ``--no-keys``, the backup holds no key blob: the keys are regenerated from the device seed at restore,
+which therefore needs ``--seed-key`` and the same recovery phrase. This is the only way to back up an App
+that cannot export its keys (older versions), and it cannot save a key imported or generated outside the SEED mode.
+
+ | ``$ ./backup.py --adm-pin --user-pin --file-passphrase --no-keys``
+
+The digital signature counter is saved in the file but is not restored.
 
 Annexes
 =======
