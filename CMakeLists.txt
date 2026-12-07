@@ -19,7 +19,7 @@
 cmake_minimum_required(VERSION ${LEDGER_CMAKE_MINIMUM_VERSION})
 
 # Application version
-project(app-openpgp VERSION 3.2.0 LANGUAGES C)
+project(app-openpgp VERSION 3.2.1 LANGUAGES C)
 
 # PIN keypad digits in a fixed order, for the emulator tests only
 option(KEYBOARD_NOT_SHUFFLED "Display the PIN keypad digits in a fixed order (tests only)" OFF)
