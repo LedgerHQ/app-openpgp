@@ -178,19 +178,15 @@ If you prefer using a terminal to perform the steps manually, you can use the gu
 
 Setup a compilation environment by following the [shell with docker approach](#with-a-terminal).
 
-From inside the container, use the following command to build the app:
+From inside the container, use the following commands to build the app:
 
 ```shell
-make DEBUG=1  # compile optionally with PRINTF
+cmake --preset nanox -DDEBUG=1  # configure, optionally with PRINTF
+cmake --build build/nanox       # build into build/nanox/bin/
 ```
 
-You can choose which device to compile and load for by setting the `BOLOS_SDK` environment variable to the following values:
-
-- `BOLOS_SDK=$NANOX_SDK`
-- `BOLOS_SDK=$NANOSP_SDK`
-- `BOLOS_SDK=$STAX_SDK`
-- `BOLOS_SDK=$FLEX_SDK`
-- `BOLOS_SDK=$APEX_P_SDK`
+The device is selected by the preset name, one of `nanox`, `nanos2`, `stax`, `flex` and `apex_p`.
+The binaries are written to `build/<device>/bin/`.
 
 ### Loading on a physical device
 
@@ -208,11 +204,10 @@ for the device you want, run the following command:
 
 ```shell
 # Run this command from the app-builder container terminal.
-make load    # load the app on a Nano S by default
+cmake --build build/nanox --target load    # load the app built for Nano X
 ```
 
-[Setting the BOLOS_SDK environment variable](#compilation-and-load) will allow you to load
-on whichever supported device you want.
+Replace `nanox` with the [preset](#compilation) of the device you want to load on.
 
 #### macOS / Windows (with PowerShell)
 

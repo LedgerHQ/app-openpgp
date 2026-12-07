@@ -1,25 +1,6 @@
-cmake_minimum_required(VERSION 3.10)
-project(unit_tests
-    VERSION 0.1
-    DESCRIPTION "Unit tests for Ledger OpenPGP application"
-    LANGUAGES C
-)
-
-#######################################################################
-#                        Setup SDK & LedgerUT                         #
-#######################################################################
-if(NOT DEFINED ENV{BOLOS_SDK})
-    message(FATAL_ERROR "BOLOS_SDK environment variable is not set. Please set it to the path of the Ledger Secure SDK.")
-endif()
-
-set(SDK_DIR $ENV{BOLOS_SDK})
-set(LEDGER_UT_APP_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../src)
-include(${SDK_DIR}/cmake/LedgerUT.cmake)
-
-#######################################################################
-#             Setup app specific includes & compile defs              #
-#######################################################################
-set(APP_DIR ${LEDGER_UT_APP_SRC_DIR})
+# Included from the app root CMakeLists.txt, which owns the SDK subdirectory,
+# LedgerUT and the `app` coverage library.
+set(SRC_DIR ${PROJECT_SOURCE_DIR}/src)
 set(FAKES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
 
 set(FAKE_SOURCES
@@ -30,66 +11,48 @@ set(FAKE_SOURCES
 
 # SDK sources linked as is
 list(APPEND FAKE_SOURCES
-    ${SDK_DIR}/lib_standard_app/bip32.c
-    ${SDK_DIR}/lib_standard_app/buffer.c
-    ${SDK_DIR}/lib_standard_app/read.c
-    ${SDK_DIR}/lib_standard_app/varint.c
-    ${SDK_DIR}/lib_standard_app/write.c
+    ${LEDGER_SDK_ROOT}/lib_standard_app/bip32.c
+    ${LEDGER_SDK_ROOT}/lib_standard_app/buffer.c
+    ${LEDGER_SDK_ROOT}/lib_standard_app/read.c
+    ${LEDGER_SDK_ROOT}/lib_standard_app/varint.c
+    ${LEDGER_SDK_ROOT}/lib_standard_app/write.c
 )
 
 # Key, PIN and DO handling shared by the tests on the main commands
 set(CORE_SOURCES
-    ${APP_DIR}/gpg_data.c
-    ${APP_DIR}/gpg_gen.c
-    ${APP_DIR}/gpg_init.c
-    ${APP_DIR}/gpg_io.c
-    ${APP_DIR}/gpg_mse.c
-    ${APP_DIR}/gpg_pin.c
+    ${SRC_DIR}/gpg_data.c
+    ${SRC_DIR}/gpg_gen.c
+    ${SRC_DIR}/gpg_init.c
+    ${SRC_DIR}/gpg_io.c
+    ${SRC_DIR}/gpg_mse.c
+    ${SRC_DIR}/gpg_pin.c
 )
 
 # SDK services replaced by CMock mocks
 set(CRYPTO_MOCK_HEADERS
-    ${SDK_DIR}/include/os_random.h
-    ${SDK_DIR}/include/os_utils.h
-    ${SDK_DIR}/lib_cxng/include/lcx_aes.h
-    ${SDK_DIR}/lib_cxng/include/lcx_aes_gcm.h
-    ${SDK_DIR}/lib_cxng/include/lcx_ecfp.h
-    ${SDK_DIR}/lib_cxng/include/lcx_hash.h
-    ${SDK_DIR}/lib_cxng/include/lcx_math.h
-    ${SDK_DIR}/lib_cxng/include/lcx_rng.h
-    ${SDK_DIR}/lib_cxng/include/lcx_rsa.h
-    ${SDK_DIR}/lib_cxng/include/lcx_sha256.h
-    ${SDK_DIR}/lib_cxng/include/lcx_sha3.h
+    ${LEDGER_SDK_ROOT}/include/os_random.h
+    ${LEDGER_SDK_ROOT}/include/os_utils.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_aes.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_aes_gcm.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_ecfp.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_hash.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_math.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_rng.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_rsa.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha256.h
+    ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha3.h
 )
 
 set(UT_INCLUDE_DIRS
     ${FAKES_DIR}
-    ${APP_DIR}
+    ${LEDGER_APP_INCLUDE_DIRS}
     ${UT_INCLUDE_DIRS_SDK}
-    ${SDK_DIR}/lib_cxng/src
+    ${LEDGER_SDK_ROOT}/lib_cxng/src
 )
 
 set(UT_COMPILE_DEFS
     ${UT_COMPILE_DEFS_SDK}
-    APPNAME="OpenPGP"
-    APPVERSION="a.b.c"
     SPEC_VERSION="3.3.1"
-    HAVE_RSA
-)
-
-#######################################################################
-#                           LedgerUT Setup                            #
-#######################################################################
-ledger_unit_tests_init()
-
-ledger_unit_tests_find_sources()
-list(FILTER APP_SOURCES EXCLUDE REGEX "/gpg_main\\.c$")
-
-# Built only so that every app source has a .gcno file for the coverage baseline
-ledger_unit_tests_build_app_sources_as_lib(
-    SOURCES      ${APP_SOURCES}
-    INCLUDE_DIRS ${UT_INCLUDE_DIRS}
-    COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 #######################################################################
@@ -97,7 +60,7 @@ ledger_unit_tests_build_app_sources_as_lib(
 #######################################################################
 ledger_unit_tests_add_test(
     NAME         test_io
-    SOURCES      ${APP_DIR}/gpg_io.c
+    SOURCES      ${SRC_DIR}/gpg_io.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
@@ -110,21 +73,21 @@ ledger_unit_tests_add_test(
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     MOCK_HEADERS ${CRYPTO_MOCK_HEADERS}
-                 ${APP_DIR}/gpg_ux.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 ledger_unit_tests_add_test(
     NAME         test_pin
-    SOURCES      ${APP_DIR}/gpg_pin.c
-                 ${APP_DIR}/gpg_io.c
+    SOURCES      ${SRC_DIR}/gpg_pin.c
+                 ${SRC_DIR}/gpg_io.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${SDK_DIR}/include/os_utils.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_hash.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_sha256.h
-                 ${APP_DIR}/gpg_ux.h
+    MOCK_HEADERS ${LEDGER_SDK_ROOT}/include/os_utils.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_hash.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha256.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
@@ -133,24 +96,24 @@ ledger_unit_tests_add_test(
     NAME         test_dispatch
     SOURCES      ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${APP_DIR}/gpg_api.h
-                 ${APP_DIR}/gpg_ux.h
-                 ${SDK_DIR}/lib_standard_app/main_std_app.h
+    MOCK_HEADERS ${SRC_DIR}/gpg_api.h
+                 ${SRC_DIR}/gpg_ux.h
+                 ${LEDGER_SDK_ROOT}/lib_standard_app/main_std_app.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 ledger_unit_tests_add_test(
     NAME         test_pso
-    SOURCES      ${APP_DIR}/gpg_pso.c
+    SOURCES      ${SRC_DIR}/gpg_pso.c
                  ${CORE_SOURCES}
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     MOCK_HEADERS ${CRYPTO_MOCK_HEADERS}
-                 ${SDK_DIR}/lib_cxng/include/lcx_ecdh.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_ecdsa.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_eddsa.h
-                 ${APP_DIR}/gpg_ux.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_ecdh.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_ecdsa.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_eddsa.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
@@ -162,7 +125,7 @@ ledger_unit_tests_add_test(
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     MOCK_HEADERS ${CRYPTO_MOCK_HEADERS}
-                 ${APP_DIR}/gpg_ux.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
@@ -174,15 +137,15 @@ ledger_unit_tests_add_test(
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     MOCK_HEADERS ${CRYPTO_MOCK_HEADERS}
-                 ${APP_DIR}/gpg_ux.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 ledger_unit_tests_add_test(
     NAME         test_mse
-    SOURCES      ${APP_DIR}/gpg_mse.c
-                 ${APP_DIR}/gpg_io.c
+    SOURCES      ${SRC_DIR}/gpg_mse.c
+                 ${SRC_DIR}/gpg_io.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
@@ -191,16 +154,16 @@ ledger_unit_tests_add_test(
 
 ledger_unit_tests_add_test(
     NAME         test_select
-    SOURCES      ${APP_DIR}/gpg_select.c
-                 ${APP_DIR}/gpg_mse.c
-                 ${APP_DIR}/gpg_io.c
-                 ${APP_DIR}/gpg_pin.c
+    SOURCES      ${SRC_DIR}/gpg_select.c
+                 ${SRC_DIR}/gpg_mse.c
+                 ${SRC_DIR}/gpg_io.c
+                 ${SRC_DIR}/gpg_pin.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${SDK_DIR}/include/os_utils.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_hash.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_sha256.h
-                 ${APP_DIR}/gpg_ux.h
+    MOCK_HEADERS ${LEDGER_SDK_ROOT}/include/os_utils.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_hash.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha256.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
@@ -208,46 +171,46 @@ ledger_unit_tests_add_test(
 ledger_unit_tests_add_test(
     NAME         test_challenge
     SOURCES      ${FAKES_DIR}/fake_digest.c
-                 ${APP_DIR}/gpg_challenge.c
-                 ${APP_DIR}/gpg_io.c
+                 ${SRC_DIR}/gpg_challenge.c
+                 ${SRC_DIR}/gpg_io.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${SDK_DIR}/lib_cxng/include/lcx_hash.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_math.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_rng.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_sha256.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_sha3.h
+    MOCK_HEADERS ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_hash.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_math.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_rng.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha256.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha3.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 ledger_unit_tests_add_test(
     NAME         test_init
-    SOURCES      ${APP_DIR}/gpg_init.c
-                 ${APP_DIR}/gpg_io.c
-                 ${APP_DIR}/gpg_mse.c
-                 ${APP_DIR}/gpg_pin.c
+    SOURCES      ${SRC_DIR}/gpg_init.c
+                 ${SRC_DIR}/gpg_io.c
+                 ${SRC_DIR}/gpg_mse.c
+                 ${SRC_DIR}/gpg_pin.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${SDK_DIR}/include/os_utils.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_hash.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_rng.h
-                 ${SDK_DIR}/lib_cxng/include/lcx_sha256.h
-                 ${APP_DIR}/gpg_ux.h
+    MOCK_HEADERS ${LEDGER_SDK_ROOT}/include/os_utils.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_hash.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_rng.h
+                 ${LEDGER_SDK_ROOT}/lib_cxng/include/lcx_sha256.h
+                 ${SRC_DIR}/gpg_ux.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )
 
 ledger_unit_tests_add_test(
     NAME         test_ux
-    SOURCES      ${APP_DIR}/gpg_ux.c
-                 ${APP_DIR}/gpg_ux_msg.c
+    SOURCES      ${SRC_DIR}/gpg_ux.c
+                 ${SRC_DIR}/gpg_ux_msg.c
                  ${FAKES_DIR}/fake_vars.c
                  ${FAKE_SOURCES}
-    MOCK_HEADERS ${APP_DIR}/gpg_api.h
-                 ${SDK_DIR}/lib_nbgl/include/nbgl_use_case.h
-                 ${SDK_DIR}/lib_nbgl/include/nbgl_layout.h
-                 ${SDK_DIR}/lib_standard_app/main_std_app.h
+    MOCK_HEADERS ${SRC_DIR}/gpg_api.h
+                 ${LEDGER_SDK_ROOT}/lib_nbgl/include/nbgl_use_case.h
+                 ${LEDGER_SDK_ROOT}/lib_nbgl/include/nbgl_layout.h
+                 ${LEDGER_SDK_ROOT}/lib_standard_app/main_std_app.h
     INCLUDE_DIRS ${UT_INCLUDE_DIRS}
     COMPILE_DEFS ${UT_COMPILE_DEFS}
 )

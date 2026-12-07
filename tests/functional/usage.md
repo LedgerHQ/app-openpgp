@@ -21,15 +21,15 @@ docker pull ghcr.io/ledgerhq/ledger-app-builder/ledger-app-builder-lite:latest
 cd <your app repository>
 
 docker run --user "$(id -u)":"$(id -g)" --rm -ti -v "$(realpath .):/app" --privileged -v "/dev/bus/usb:/dev/bus/usb" ledger-app-builder-lite:latest
-make clean && make BOLOS_SDK=$<device>_SDK      # replace <device> with the device name
+cmake --preset <device> --fresh && cmake --build build/<device>      # replace <device> with the preset name
 exit
 ```
 
 The functional tests enter PINs on the on-device keypad, whose digits are shuffled in production.
-Build with `KEYBOARD_NOT_SHUFFLED=1` to keep them in a fixed order:
+Build with `-DKEYBOARD_NOT_SHUFFLED=1` to keep them in a fixed order:
 
 ```shell
-make clean && make BOLOS_SDK=$<device>_SDK KEYBOARD_NOT_SHUFFLED=1
+cmake --preset <device> --fresh -DKEYBOARD_NOT_SHUFFLED=1 && cmake --build build/<device>
 ```
 
 ### Run a simple test using the Speculos emulator
@@ -52,7 +52,7 @@ docker pull ghcr.io/ledgerhq/ledger-app-builder/ledger-app-builder-lite:latest
 cd app-<appname>/
 
 docker run --user "$(id -u)":"$(id -g)" --rm -ti -v "$(realpath .):/app" --privileged -v "/dev/bus/usb:/dev/bus/usb" ledger-app-builder-lite:latest
-make clean && make BOLOS_SDK=$<device>_SDK load     # replace <device> with the device name
+cmake --preset <device> --fresh && cmake --build build/<device> --target load     # replace <device> with the preset name
 exit
 ```
 
