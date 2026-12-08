@@ -334,44 +334,29 @@ def check_pincode(client: CommandSender, pwd: PassWord) -> None:
 
 
 def verify_version(version: str) -> None:
-    """Verify the app version, based on defines in Makefile
+    """Verify the app version, based on the project() VERSION in CMakeLists.txt
 
     Args:
         Version (str): Version to be checked
     """
 
-    vers_dict = {}
-    vers_str = ""
-    lines = _read_makefile()
-    version_re = re.compile(r"^APPVERSION_(?P<part>\w)\s?=\s?(?P<val>\d)", re.I)
-    for line in lines:
-        info = version_re.match(line)
-        if info:
-            dinfo = info.groupdict()
-            vers_dict[dinfo["part"]] = dinfo["val"]
-    try:
-        vers_str = f"{vers_dict['M']}.{vers_dict['N']}.{vers_dict['P']}"
-    except KeyError:
-        pass
-    assert version == vers_str
+    info = re.search(r"^project\(\S+\s+VERSION\s+(?P<val>\d+\.\d+\.\d+)", _read_cmakelists(), re.M)
+    assert info, "project() VERSION not found in CMakeLists.txt"
+    vers_str = info.group("val")
+    assert version == vers_str, f"Expected version {vers_str!r}, got {version!r}"
 
 
 def verify_name(name: str) -> None:
-    """Verify the app name, based on defines in Makefile
+    """Verify the app name, based on the ledger_app() NAME in CMakeLists.txt
 
     Args:
         name (str): Name to be checked
     """
 
-    name_str = ""
-    lines = _read_makefile()
-    name_re = re.compile(r"^APPNAME\s?=\s?(?P<val>\w+)", re.I)
-    for line in lines:
-        info = name_re.match(line)
-        if info:
-            dinfo = info.groupdict()
-            name_str = dinfo["val"]
-    assert name == name_str
+    info = re.search(r'^\s*NAME\s+"(?P<val>[^"]+)"', _read_cmakelists(), re.M)
+    assert info, "NAME not found in CMakeLists.txt"
+    name_str = info.group("val")
+    assert name_str == name, f"Expected name {name_str!r}, got {name!r}"
 
 
 def decode_tlv(tlv: bytes) -> dict:
@@ -410,16 +395,11 @@ def decode_tlv(tlv: bytes) -> dict:
     return tags
 
 
-def _read_makefile() -> list[str]:
-    """Read lines from the parent Makefile"""
+def _read_cmakelists() -> str:
+    """Read the root CMakeLists.txt"""
 
-    parent = Path(ROOT_SCREENSHOT_PATH).parent.parent.resolve()
-    makefile = f"{parent}/Makefile"
-    print(f"Analyzing {makefile}...")
-    with open(makefile, encoding="utf-8") as f_p:
-        lines = f_p.readlines()
-
-    return lines
+    root = Path(ROOT_SCREENSHOT_PATH).parent.parent.resolve()
+    return (root / "CMakeLists.txt").read_text(encoding="utf-8")
 
 
 def _get_pub_key(client: CommandSender, key_tag: DataObject) -> dict:

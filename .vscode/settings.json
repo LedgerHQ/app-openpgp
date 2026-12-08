@@ -104,6 +104,5 @@
         "selectedUseCase": "release",
         "selectedVariant": "OpenPGP",
         "selectedTests": []
-    },
-    "cmake.sourceDirectory": "${workspaceFolder}/tests/unit"
+    }
 }

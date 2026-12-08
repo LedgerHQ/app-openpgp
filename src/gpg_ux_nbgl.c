@@ -224,7 +224,9 @@ static void controlsCallback(int token, uint8_t index, int page) {
 static void ui_home_init(void) {
     static nbgl_contentInfoList_t infosList = {0};
     static const char *const infoTypes[] = {"Version", "Developer", "Copyright"};
-    static const char *const infoContents[] = {COMBINED_VERSION, "Ledger", "Ledger (c) 2025"};
+    static const char *const infoContents[] = {COMBINED_VERSION,
+                                               APP_METADATA_AUTHOR,
+                                               APP_METADATA_COPYRIGHT};
     char name[32];
     unsigned int serial = U4BE(G_gpg_vstate.kslot->serial, 0);
     unsigned int name_len = MIN(N_gpg_pstate->name.length, sizeof(name) - 1);
