@@ -4,8 +4,6 @@ sdk = "C"
 devices = ["nanox", "nanos+", "stax", "flex", "apex_p"]
 
 [metadata]
-author = "Ledger"
-copyright = "(c) 2026 Ledger SAS"
 contact = "support@ledger.com"
 support_url = "https://support.ledger.com"
 compatible_wallets = ["Ledger Wallet"]
