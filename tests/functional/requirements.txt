@@ -1,3 +1,3 @@
-pytest
-ragger[speculos,ledgerwallet]
-ledgered
+pytest==9.2.0
+ragger[ledgercomm,ledgerwallet,speculos]>=1.50.0
+ledgered==0.22.0
