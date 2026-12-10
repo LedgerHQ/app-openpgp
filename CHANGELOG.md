@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Change
 
 - The application is built with CMake and the SDK presets.
+- The author and the copyright holder are set by the `ledger_app()` `AUTHOR` and `COPYRIGHT` arguments; the copyright year is the year of the last commit.
 
 ## [3.2.0] - 2026-11-09
 
