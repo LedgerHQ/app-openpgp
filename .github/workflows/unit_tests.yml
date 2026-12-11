@@ -15,5 +15,3 @@ jobs:
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
       codecov_token: ${{ secrets.CODECOV_TOKEN }}
-    with:
-      use_cmake_ut_framework: true
