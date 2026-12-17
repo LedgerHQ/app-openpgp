@@ -27,7 +27,7 @@ def test_menu_slot(device: Device, backend: BackendInterface, navigator: Navigat
         pytest.skip("single slot configuration")
 
     # Navigate in the main menu
-    instructions: Sequence[InstructionType]
+    instructions: list[InstructionType]
     if device.is_nano:
         initial_instructions = [
             NavInsID.RIGHT_CLICK,
@@ -82,7 +82,7 @@ def test_menu_slot(device: Device, backend: BackendInterface, navigator: Navigat
 #               Reset / Long press 'Yes'
 def test_menu_settings(device: Device, backend: BackendInterface, navigator: Navigator, test_name: str) -> None:
     # Navigate in the main menu
-    instructions: Sequence[InstructionType]
+    instructions: list[InstructionType]
     if device.is_nano:
         initial_instructions = [
             NavInsID.RIGHT_CLICK,
@@ -218,7 +218,7 @@ def test_menu_template_decryption_label(device: Device, backend: BackendInterfac
     rapdu = client.set_template(DataObject.DO_DEC_ATTR, KEY_TEMPLATES["cv25519"])
     assert rapdu.status == Errors.SW_OK
 
-    instructions: Sequence[InstructionType]
+    instructions: list[InstructionType]
     if device.is_nano:
         initial_instructions = [NavInsID.RIGHT_CLICK, NavInsID.RIGHT_CLICK, NavInsID.BOTH_CLICK]  # Settings
         instructions = [
